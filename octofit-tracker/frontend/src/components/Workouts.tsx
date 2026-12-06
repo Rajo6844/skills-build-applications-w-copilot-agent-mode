@@ -1,4 +1,26 @@
-import { CapabilityCard } from './CapabilityCard.js';
+import { useEffect, useState } from 'react';
+import { getJson } from '../api/client.js';
+
+type Workout = { title: string; reason?: string };
+
 export default function Workouts() {
-  return <CapabilityCard title="Workout suggestions" description="Recommend workouts from activity patterns." />;
+  const [workouts, setWorkouts] = useState<Workout[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    getJson<{ suggestions: Workout[] }>('/api/workouts/suggestions/mona%40example.com')
+      .then((data) => setWorkouts(data.suggestions))
+      .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Unable to load workout suggestions'))
+      .finally(() => setLoading(false));
+  }, []);
+
+  return <section>
+    <h2>Workout suggestions</h2>
+    {loading && <p role="status">Loading workout suggestions...</p>}
+    {!loading && error && <p role="alert">Unable to load workout suggestions: {error}</p>}
+    {!loading && !error && workouts.length === 0 && <p>No workout suggestions available.</p>}
+    {!loading && !error && workouts.length > 0 && <ul>{workouts.map((workout, index) => (
+      <li key={index}><strong>{workout.title}</strong>{workout.reason ? ` - ${workout.reason}` : ''}</li>
+    ))}</ul>}
+  </section>;
 }
